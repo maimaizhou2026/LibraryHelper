@@ -48678,9 +48678,9 @@ var import_sm_crypto = __toESM(require_src(), 1);
 
 // version.json
 var version_default = {
-  version: "1.0.11",
-  updatedAt: "2026-11-27",
-  description: "\u65B0\u589E\u6D59\u56FE\u5355\u4E66\u5B9E\u65F6\u9986\u85CF 3 \u5408 1 \u805A\u5408\u6D41\u6C34\u7EBF (zjlib_holding)\u3001\u4E2D\u8F6C\u7F51\u5173 256KB \u8BF7\u6C42\u4F53\u4FDD\u62A4\u4E0E FC \u7F51\u5173\u81EA\u9002\u5E94 CORS \u5934\uFF0C\u5E76\u540C\u6B65\u66F4\u65B0\u7CFB\u7EDF\u67B6\u6784\u6587\u6863"
+  version: "1.0.12",
+  updatedAt: "2026-11-30",
+  description: "\u4F18\u5316\u591A\u5377\u5171\u7528\u5957\u4E66 ISBN \u7684\u5355\u518C\u5C01\u9762\u5339\u914D\uFF1A\u65B0\u589E\u5957\u4E66\u5171\u7528 ISBN \u8BC6\u522B\u3001Bangumi \u5355\u884C\u672C\u7ED3\u6784\u5316\u5206\u5377\u5C01\u9762\u5E93\u4E0E\u767E\u5EA6\u56FE\u7247\u63A7\u5236\u5B57\u7B26\u5BB9\u9519\uFF0C\u7CBE\u51C6\u533A\u5206\u5404\u5377\u5C01\u9762"
 };
 
 // addr/zjlib_branches.json
@@ -50044,7 +50044,7 @@ async function saveCoverCache(cache) {
 function isPlaceholderCoverUrl(url) {
   if (!url) return true;
   const lower = url.toLowerCase();
-  return lower.includes("d9fa61ec5b294296a2a53bfe5a167c91") || lower.includes("fb87c5fae030416d8f9629c56451e355") || lower.includes("5133167f051e4f9a8c8797b35577ef4f") || lower.includes("3593b961f9094da9887a8cbb2105d18c") || lower.includes("fbc18786cafb44babc3b3b666bb0710c") || lower.includes("1a8b6e68853e4278bd05ed5a05844deb") || lower.includes("1196498018,785825342") || lower.includes("1809027890,2934023687") || lower.includes("bigbg.png") || lower.includes("default_book") || lower.includes("no_pic") || lower.includes("nopic") || lower.includes("zanwu") || lower.includes("xinhuapic.oss") || lower.includes("doubanio.com") || lower.includes("openbookscan.com.cn:1235") || lower.includes("=240=320") || lower.endsWith(".null");
+  return lower.includes("d9fa61ec5b294296a2a53bfe5a167c91") || lower.includes("fb87c5fae030416d8f9629c56451e355") || lower.includes("5133167f051e4f9a8c8797b35577ef4f") || lower.includes("3593b961f9094da9887a8cbb2105d18c") || lower.includes("fbc18786cafb44babc3b3b666bb0710c") || lower.includes("1a8b6e68853e4278bd05ed5a05844deb") || lower.includes("1196498018,785825342") || lower.includes("1809027890,2934023687") || lower.includes("bigbg.png") || lower.includes("default_book") || lower.includes("no_pic") || lower.includes("nopic") || lower.includes("zanwu") || lower.includes("xinhuapic.oss") || lower.includes("doubanio.com") || lower.includes("lain.bgm.tv") || lower.includes("openbookscan.com.cn:1235") || lower.includes("=240=320") || lower.endsWith(".null");
 }
 var COVER_CN_DIGITS = {
   \u4E00: 1,
@@ -50336,7 +50336,7 @@ function scoreCoverCandidate(cand, meta) {
     const exactVolRe = new RegExp(
       `(?:${escapedBase}${subPat}\\s*[.\uFF0E\xB7:\uFF1A(\\\uFF08\u3010\\[]?\\s*0?${vNum}(?:\\D|$)|\u7B2C\\s*0?${vNum}\\s*[\u5377\u96C6\u518C\u90E8\u8F91\u56DE\u7BC7\u5B63]|[\u5377\u96C6\u518C\u90E8\u8F91]\\s*0?${vNum}(?:\\D|$)|(?:^|[\\s.\uFF0E\xB7:\uFF1A(\\\uFF08\u3010\\[])${vNum}(?:\\s*[\u5377\u96C6\u518C\u90E8\u8F91]|\\s*$|[\uFF0C,\uFF1A:\\s)\uFF09\u3011\\]]))` + (vCnPat ? `|(?:${escapedBase}${subPat}\\s*[.\uFF0E\xB7:\uFF1A(\\\uFF08\u3010\\[]?\\s*(?:${vCnPat})(?:[)\uFF09\u3011\\]\uFF1A:\\s\uFF0C,]|$)|\u7B2C\\s*(?:${vCnPat})\\s*[\u5377\u96C6\u518C\u90E8\u8F91\u56DE\u7BC7\u5B63]|[\u5377\u96C6\u518C\u90E8\u8F91]\\s*(?:${vCnPat})|[(\\\uFF08\u3010\\[](?:${vCnPat})[)\uFF09\u3011\\]])` : "")
     );
-    const bundleRe = /合售|\d+\s*[本册]合|[1一壹]\s*[-~至.、,，]\s*[2二贰3三叁4四肆5五伍6六7七8八9九]|全套|套装|大全集|全\d+[册本]|共[0-9一二三四五六七八九十]+[册本]/;
+    const bundleRe = /合售|\d+\s*[本册]合|[1一壹]\s*[-~至.、,，]\s*[2二贰3三叁4四肆5五伍6六7七8八9九]|全套|套装|大全集|盒装|飞机盒|全\s*\d+\s*[册本卷套]|共\s*[0-9一二三四五六七八九十]+\s*[册本卷]/;
     if (bundleRe.test(rawCandTitle)) {
       score -= 95;
     } else if (exactVolRe.test(rawCandTitle)) {
@@ -50366,7 +50366,7 @@ function scoreCoverCandidate(cand, meta) {
       score += 42;
     }
   }
-  if (meta.cleanIsbn && normCandTitle.includes(meta.cleanIsbn.toLowerCase())) {
+  if (meta.cleanIsbn && !meta.volNumber && normCandTitle.includes(meta.cleanIsbn.toLowerCase())) {
     score += 75;
   }
   const isBaiduCpsAd = cand.thumbUrl.includes("fm=224") || cand.thumbUrl.includes("app=112") || /\/\/t1[345]\.baidu\.com\//i.test(cand.thumbUrl);
@@ -50405,11 +50405,11 @@ function scoreCoverCandidate(cand, meta) {
   }
   return score;
 }
-async function searchInternetBookCover(title, author, publisher = "", isbn = "") {
+async function searchInternetBookCover(title, author, publisher = "", isbn = "", options) {
   const meta = extractCoverSearchMeta(title, author, publisher, isbn);
   const normalizedVolTitle = meta.volNumber ? `${meta.baseTitle} ${meta.subSeries} \u7B2C${meta.volNumber}\u5377`.replace(/\s+/g, " ").trim() : meta.cleanTitle;
   const querySet = /* @__PURE__ */ new Set();
-  if (meta.cleanIsbn) {
+  if (meta.cleanIsbn && !options?.isSharedBoxSetIsbn) {
     querySet.add(
       `${meta.cleanIsbn} ${meta.baseTitle} ${meta.subSeries}`.replace(/\s+/g, " ").trim()
     );
@@ -50446,7 +50446,7 @@ async function searchInternetBookCover(title, author, publisher = "", isbn = "")
         timeoutMs: 6e3
       }).then((r) => r.text());
       try {
-        const bdJson = JSON.parse(rawTxt);
+        const bdJson = JSON.parse(rawTxt.replace(/[\u0000-\u001f]/g, " "));
         for (const d of bdJson?.data || []) {
           const rawThumb = String(d?.middleURL || d?.thumbURL || d?.hoverURL || "").trim();
           const thumbUrl = repairCoverUrl(rawThumb);
@@ -51168,6 +51168,20 @@ function registerLibraryApiMiddlewares(rawServer) {
       const cache = await loadCoverCache();
       const resolvedById = {};
       const unresolved = [];
+      const isbnVolSetMap = /* @__PURE__ */ new Map();
+      for (const item of items) {
+        const cIsbn = (item.isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
+        if (!cIsbn) continue;
+        const m = extractCoverSearchMeta(item.title || "", item.author || "", item.publisher || "", cIsbn);
+        if (m.volNumber || m.partToken) {
+          if (!isbnVolSetMap.has(cIsbn)) isbnVolSetMap.set(cIsbn, /* @__PURE__ */ new Set());
+          isbnVolSetMap.get(cIsbn).add(m.volNumber || m.partToken || item.title || "");
+        }
+      }
+      const sharedBoxSetIsbns = /* @__PURE__ */ new Set();
+      for (const [cIsbn, volSet] of isbnVolSetMap.entries()) {
+        if (volSet.size >= 2) sharedBoxSetIsbns.add(cIsbn);
+      }
       for (const item of items) {
         const cleanIsbn = (item.isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
         const title = (item.title || "").trim();
@@ -51242,6 +51256,22 @@ function registerLibraryApiMiddlewares(rawServer) {
                   )
                 );
                 const records = respList.flatMap((r) => r?.data?.records || []);
+                const zjIsbnVols = /* @__PURE__ */ new Map();
+                for (const rec of records) {
+                  const rTitle = String(Array.isArray(rec.title) ? rec.title[0] : rec.title || "").trim();
+                  const rIsbnRaw = Array.isArray(rec.identifierIsbn) ? rec.identifierIsbn[0] : rec.identifierIsbn || "";
+                  const rIsbn = String(rIsbnRaw).replace(/[^0-9Xx]/g, "").toUpperCase();
+                  if (rIsbn.length >= 10) {
+                    const rMeta = extractCoverSearchMeta(rTitle, "", "", rIsbn);
+                    if (rMeta.baseTitle === u.meta.baseTitle && (rMeta.volNumber || rMeta.partToken)) {
+                      if (!zjIsbnVols.has(rIsbn)) zjIsbnVols.set(rIsbn, /* @__PURE__ */ new Set());
+                      zjIsbnVols.get(rIsbn).add(rMeta.volNumber || rMeta.partToken);
+                    }
+                  }
+                }
+                for (const [rIsbn, vSet] of zjIsbnVols.entries()) {
+                  if (vSet.size >= 2) sharedBoxSetIsbns.add(rIsbn);
+                }
                 const scoredRecs = records.map((rec) => {
                   const rTitle = String(
                     Array.isArray(rec.title) ? rec.title[0] : rec.title || ""
@@ -51391,15 +51421,20 @@ function registerLibraryApiMiddlewares(rawServer) {
           if (!hit) continue;
           const effectiveScore = hit.qualityScore - idx * 3;
           if (!bestHit || effectiveScore > bestHit.qualityScore) {
-            bestHit = { url: hit.url, qualityScore: effectiveScore };
+            bestHit = { url: hit.url, qualityScore: effectiveScore, isbn: candIsbn };
           }
         }
         if (bestHit && bestHit.url) {
+          if (u.meta.volNumber && sharedBoxSetIsbns.has(bestHit.isbn)) {
+            u.boxSetFallbackUrl = bestHit.url;
+            needInternetFallback.push(u);
+            continue;
+          }
           const url = bestHit.url;
           resolvedById[u.id] = url;
           setCoverCacheEntry(cache, u.cacheKey, url);
-          if (u.legacyIsbnKey) setCoverCacheEntry(cache, u.legacyIsbnKey, url);
           if (!u.meta.partToken && !u.meta.volNumber) {
+            if (u.legacyIsbnKey) setCoverCacheEntry(cache, u.legacyIsbnKey, url);
             setCoverCacheEntry(cache, `title:${u.title}`, url);
             if (u.candidateIsbns[0]) {
               setCoverCacheEntry(cache, `isbn:${u.candidateIsbns[0]}`, url);
@@ -51415,19 +51450,24 @@ function registerLibraryApiMiddlewares(rawServer) {
         await Promise.all(
           chunk.map(async (u) => {
             if (!u.title) return;
+            const targetIsbn = u.cleanIsbn || u.candidateIsbns[0] || "";
             const imgUrl = await searchInternetBookCover(
               u.title,
               u.author,
               u.publisher,
-              u.cleanIsbn || u.candidateIsbns[0] || ""
+              targetIsbn,
+              {
+                isSharedBoxSetIsbn: Boolean(targetIsbn && sharedBoxSetIsbns.has(targetIsbn))
+              }
             );
-            if (imgUrl && isSafePublicHttpUrl(imgUrl)) {
-              resolvedById[u.id] = imgUrl;
-              setCoverCacheEntry(cache, u.cacheKey, imgUrl);
+            const finalUrl = imgUrl && isSafePublicHttpUrl(imgUrl) ? imgUrl : u.boxSetFallbackUrl && isSafePublicHttpUrl(u.boxSetFallbackUrl) ? u.boxSetFallbackUrl : "";
+            if (finalUrl) {
+              resolvedById[u.id] = finalUrl;
+              setCoverCacheEntry(cache, u.cacheKey, finalUrl);
               if (!u.meta.partToken && !u.meta.volNumber) {
-                setCoverCacheEntry(cache, `title:${u.title}`, imgUrl);
+                setCoverCacheEntry(cache, `title:${u.title}`, finalUrl);
                 if (u.candidateIsbns[0]) {
-                  setCoverCacheEntry(cache, `isbn:${u.candidateIsbns[0]}`, imgUrl);
+                  setCoverCacheEntry(cache, `isbn:${u.candidateIsbns[0]}`, finalUrl);
                 }
               }
             }

@@ -53,7 +53,8 @@ function sanitizeCoverUrl(rawUrl: string): string {
     lower.includes('default_book') ||
     lower.includes('no_pic') ||
     lower.includes('nopic') ||
-    lower.includes('zanwu')
+    lower.includes('zanwu') ||
+    lower.includes('lain.bgm.tv')
   ) {
     return ''
   }

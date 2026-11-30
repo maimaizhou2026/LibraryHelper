@@ -370,6 +370,36 @@ async function runSuite() {
               author: '(日)尾田荣一郎著',
               isbn: '978-7-5729-1759-2',
             },
+            {
+              id: 'rk2',
+              title: '浪客剑心．东京篇．第二卷，两个刽子手',
+              author: '(日)和月伸宏著',
+              isbn: '9787521773750',
+            },
+            {
+              id: 'rk3',
+              title: '浪客剑心．东京篇．第三卷，行动的理由',
+              author: '(日)和月伸宏著',
+              isbn: '9787521773750',
+            },
+            {
+              id: 'rk4',
+              title: '浪客剑心．东京篇．第四卷，两个结局',
+              author: '(日)和月伸宏著',
+              isbn: '9787521773750',
+            },
+            {
+              id: 'rk5',
+              title: '浪客剑心．东京篇．第五卷，明治时代的剑术',
+              author: '(日)和月伸宏著',
+              isbn: '9787521773750',
+            },
+            {
+              id: 'rk6',
+              title: '浪客剑心．东京篇．第六卷，无须担心',
+              author: '(日)和月伸宏著',
+              isbn: '9787521773750',
+            },
           ],
         },
       })
@@ -429,6 +459,14 @@ async function runSuite() {
       assert.ok(
         covers.op_zj15 && !covers.op_zj15.includes('1809027890,2934023687'),
         `《航海王．总集篇．第15卷，恐怖之船》应剔除同人彩图并命中第15卷真实封面，实际: ${covers.op_zj15}`
+      )
+      const rkSet = new Set(
+        [covers.rk2, covers.rk3, covers.rk4, covers.rk5, covers.rk6].filter(Boolean)
+      )
+      assert.equal(
+        rkSet.size,
+        5,
+        '《浪客剑心．东京篇》第 2~6 卷共用套书 ISBN 时必须各自匹配独立的单行本分卷封面'
       )
       return '13本典型疑难图书与分卷套书封面（单册ISBN精准反查、子系列总集篇匹配、大小图同源一致）全部通过'
     }

@@ -718,6 +718,7 @@ function isBadOrPlaceholderCoverUrl(url?: string): boolean {
     lower.includes('tc-cover-prod.oss') ||
     lower.includes('xinhuapic.oss') ||
     lower.includes('doubanio.com') ||
+    lower.includes('lain.bgm.tv') ||
     lower.includes('openbookscan.com.cn:1235') ||
     lower.includes('=240=320') ||
     lower.endsWith('.null')
@@ -731,7 +732,7 @@ function showToast(msg: string) {
   }, 3500)
 }
 
-const COVER_SCHEMA_V6_KEY = 'lh_cover_schema_v6'
+const COVER_SCHEMA_V8_KEY = 'lh_cover_schema_v8'
 
 function needsCoverUpgrade(url?: string): boolean {
   if (isBadOrPlaceholderCoverUrl(url)) return true
@@ -747,14 +748,19 @@ async function resolveMissingBookCovers() {
   }
   const clearedIds: string[] = []
   try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(COVER_SCHEMA_V6_KEY) !== '1') {
-      localStorage.setItem(COVER_SCHEMA_V6_KEY, '1')
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(COVER_SCHEMA_V8_KEY) !== '1') {
+      localStorage.setItem(COVER_SCHEMA_V8_KEY, '1')
+      localStorage.removeItem('lh_client_cover_cache_v1')
+      localStorage.removeItem('lh_client_cover_cache_v2')
       for (const r of records.value) {
         if (
           r.coverUrl &&
           (r.coverUrl.includes('#hd=') ||
             (!r.isbn && r.coverUrl.includes('baidu.com')) ||
-            r.title.includes('航海王'))
+            r.title.includes('航海王') ||
+            r.title.includes('浪客剑心') ||
+            r.coverUrl.includes('7a6d0f336f36af26') ||
+            r.coverUrl.includes('lain.bgm.tv'))
         ) {
           r.coverUrl = ''
           clearedIds.push(r.id)

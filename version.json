@@ -1,5 +1,5 @@
 {
-  "version": "1.0.11",
-  "updatedAt": "2026-11-27",
-  "description": "新增浙图单书实时馆藏 3 合 1 聚合流水线 (zjlib_holding)、中转网关 256KB 请求体保护与 FC 网关自适应 CORS 头，并同步更新系统架构文档"
+  "version": "1.0.12",
+  "updatedAt": "2026-11-30",
+  "description": "优化多卷共用套书 ISBN 的单册封面匹配：新增套书共用 ISBN 识别、Bangumi 单行本结构化分卷封面库与百度图片控制字符容错，精准区分各卷封面"
 }

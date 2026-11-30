@@ -705,6 +705,7 @@ function isPlaceholderCoverUrl(url: string): boolean {
     lower.includes('zanwu') ||
     lower.includes('xinhuapic.oss') ||
     lower.includes('doubanio.com') ||
+    lower.includes('lain.bgm.tv') ||
     lower.includes('openbookscan.com.cn:1235') ||
     lower.includes('=240=320') ||
     lower.endsWith('.null')
@@ -1048,9 +1049,9 @@ function scoreCoverCandidate(cand: RawCoverCandidate, meta: CoverSearchMeta): nu
           ? `|(?:${escapedBase}${subPat}\\s*[.．·:：(\\（【\\[]?\\s*(?:${vCnPat})(?:[)）】\\]：:\\s，,]|$)|第\\s*(?:${vCnPat})\\s*[卷集册部辑回篇季]|[卷集册部辑]\\s*(?:${vCnPat})|[(\\（【\\[](?:${vCnPat})[)）】\\]])`
           : '')
     )
-    // 严厉排斥「4本合售 / 1-4 / 1.2.3.4 / 全套 / 套装」等多书书脊立拍图
+    // 严厉排斥「4本合售 / 1-4 / 1.2.3.4 / 全套 / 套装 / 盒装 / 全6册」等多书合集或外盒图
     const bundleRe =
-      /合售|\d+\s*[本册]合|[1一壹]\s*[-~至.、,，]\s*[2二贰3三叁4四肆5五伍6六7七8八9九]|全套|套装|大全集|全\d+[册本]|共[0-9一二三四五六七八九十]+[册本]/
+      /合售|\d+\s*[本册]合|[1一壹]\s*[-~至.、,，]\s*[2二贰3三叁4四肆5五伍6六7七8八9九]|全套|套装|大全集|盒装|飞机盒|全\s*\d+\s*[册本卷套]|共\s*[0-9一二三四五六七八九十]+\s*[册本卷]/
     if (bundleRe.test(rawCandTitle)) {
       score -= 95
     } else if (exactVolRe.test(rawCandTitle)) {
@@ -1084,7 +1085,7 @@ function scoreCoverCandidate(cand: RawCoverCandidate, meta: CoverSearchMeta): nu
       score += 42
     }
   }
-  if (meta.cleanIsbn && normCandTitle.includes(meta.cleanIsbn.toLowerCase())) {
+  if (meta.cleanIsbn && !meta.volNumber && normCandTitle.includes(meta.cleanIsbn.toLowerCase())) {
     score += 75
   }
 
@@ -1158,7 +1159,8 @@ async function searchInternetBookCover(
   title: string,
   author: string,
   publisher = '',
-  isbn = ''
+  isbn = '',
+  options?: { isSharedBoxSetIsbn?: boolean }
 ): Promise<string> {
   const meta = extractCoverSearchMeta(title, author, publisher, isbn)
   const normalizedVolTitle = meta.volNumber
@@ -1166,8 +1168,8 @@ async function searchInternetBookCover(
     : meta.cleanTitle
 
   const querySet = new Set<string>()
-  // 若存在 ISBN，将「ISBN + 主书名」作为第 1 并发检索词，精准锁定对应单册版本（如《盗墓笔记(叁)》 9787505723856）
-  if (meta.cleanIsbn) {
+  // 若存在单册独立 ISBN（非多卷共用套书 ISBN），将「ISBN + 主书名」作为第 1 并发检索词
+  if (meta.cleanIsbn && !options?.isSharedBoxSetIsbn) {
     querySet.add(
       `${meta.cleanIsbn} ${meta.baseTitle} ${meta.subSeries}`.replace(/\s+/g, ' ').trim()
     )
@@ -1214,7 +1216,7 @@ async function searchInternetBookCover(
       }).then((r) => r.text())
 
       try {
-        const bdJson = JSON.parse(rawTxt)
+        const bdJson = JSON.parse(rawTxt.replace(/[\u0000-\u001f]/g, ' '))
         for (const d of bdJson?.data || []) {
           const rawThumb = String(d?.middleURL || d?.thumbURL || d?.hoverURL || '').trim()
           const thumbUrl = repairCoverUrl(rawThumb)
@@ -2089,7 +2091,24 @@ export function registerLibraryApiMiddlewares(rawServer: {
             cacheKey: string
             legacyIsbnKey: string
             meta: CoverSearchMeta
+            boxSetFallbackUrl?: string
           }> = []
+
+          // 识别同批次中多本不同分卷共用同一个套书 ISBN 的情况（如《浪客剑心·东京篇》全6册共用 9787521773750）
+          const isbnVolSetMap = new Map<string, Set<string>>()
+          for (const item of items) {
+            const cIsbn = (item.isbn || '').replace(/[^0-9Xx]/g, '').toUpperCase()
+            if (!cIsbn) continue
+            const m = extractCoverSearchMeta(item.title || '', item.author || '', item.publisher || '', cIsbn)
+            if (m.volNumber || m.partToken) {
+              if (!isbnVolSetMap.has(cIsbn)) isbnVolSetMap.set(cIsbn, new Set())
+              isbnVolSetMap.get(cIsbn)!.add(m.volNumber || m.partToken || item.title || '')
+            }
+          }
+          const sharedBoxSetIsbns = new Set<string>()
+          for (const [cIsbn, volSet] of isbnVolSetMap.entries()) {
+            if (volSet.size >= 2) sharedBoxSetIsbns.add(cIsbn)
+          }
 
           for (const item of items) {
             const cleanIsbn = (item.isbn || '').replace(/[^0-9Xx]/g, '').toUpperCase()
@@ -2195,6 +2214,23 @@ export function registerLibraryApiMiddlewares(rawServer: {
                       )
                     )
                     const records: any[] = respList.flatMap((r) => r?.data?.records || [])
+                    // 若浙图同系列编目中同一个 ISBN 出现在多个不同卷号记录上，标记为多卷共用套书 ISBN
+                    const zjIsbnVols = new Map<string, Set<string>>()
+                    for (const rec of records) {
+                      const rTitle = String(Array.isArray(rec.title) ? rec.title[0] : rec.title || '').trim()
+                      const rIsbnRaw = Array.isArray(rec.identifierIsbn) ? rec.identifierIsbn[0] : rec.identifierIsbn || ''
+                      const rIsbn = String(rIsbnRaw).replace(/[^0-9Xx]/g, '').toUpperCase()
+                      if (rIsbn.length >= 10) {
+                        const rMeta = extractCoverSearchMeta(rTitle, '', '', rIsbn)
+                        if (rMeta.baseTitle === u.meta.baseTitle && (rMeta.volNumber || rMeta.partToken)) {
+                          if (!zjIsbnVols.has(rIsbn)) zjIsbnVols.set(rIsbn, new Set())
+                          zjIsbnVols.get(rIsbn)!.add(rMeta.volNumber || rMeta.partToken)
+                        }
+                      }
+                    }
+                    for (const [rIsbn, vSet] of zjIsbnVols.entries()) {
+                      if (vSet.size >= 2) sharedBoxSetIsbns.add(rIsbn)
+                    }
                     const scoredRecs = records
                       .map((rec: any) => {
                         const rTitle = String(
@@ -2389,7 +2425,7 @@ export function registerLibraryApiMiddlewares(rawServer: {
 
           const needInternetFallback: typeof unresolved = []
           for (const u of unresolved) {
-            let bestHit: { url: string; qualityScore: number } | null = null
+            let bestHit: { url: string; qualityScore: number; isbn: string } | null = null
             for (let idx = 0; idx < u.candidateIsbns.length; idx++) {
               const candIsbn = u.candidateIsbns[idx]
               const hit = isbnCoverMap[candIsbn]
@@ -2397,15 +2433,22 @@ export function registerLibraryApiMiddlewares(rawServer: {
               // 兼顾 Zjlib 书目匹配顺序（idx 越小越优先）与封面自身竖版单书质量分
               const effectiveScore = hit.qualityScore - idx * 3
               if (!bestHit || effectiveScore > bestHit.qualityScore) {
-                bestHit = { url: hit.url, qualityScore: effectiveScore }
+                bestHit = { url: hit.url, qualityScore: effectiveScore, isbn: candIsbn }
               }
             }
             if (bestHit && bestHit.url) {
+              // 若当前书含有明确卷号 (如第二卷~第六卷)，且命中的 ISBN 已被识别为多卷共用的盒装套书 ISBN，
+              // 则将盒装图暂存为保底图 (boxSetFallbackUrl)，优先进入 Tier 2 分卷检索
+              if (u.meta.volNumber && sharedBoxSetIsbns.has(bestHit.isbn)) {
+                u.boxSetFallbackUrl = bestHit.url
+                needInternetFallback.push(u)
+                continue
+              }
               const url = bestHit.url
               resolvedById[u.id] = url
               setCoverCacheEntry(cache, u.cacheKey, url)
-              if (u.legacyIsbnKey) setCoverCacheEntry(cache, u.legacyIsbnKey, url)
               if (!u.meta.partToken && !u.meta.volNumber) {
+                if (u.legacyIsbnKey) setCoverCacheEntry(cache, u.legacyIsbnKey, url)
                 setCoverCacheEntry(cache, `title:${u.title}`, url)
                 if (u.candidateIsbns[0]) {
                   setCoverCacheEntry(cache, `isbn:${u.candidateIsbns[0]}`, url)
@@ -2423,19 +2466,29 @@ export function registerLibraryApiMiddlewares(rawServer: {
             await Promise.all(
               chunk.map(async (u) => {
                 if (!u.title) return
+                const targetIsbn = u.cleanIsbn || u.candidateIsbns[0] || ''
                 const imgUrl = await searchInternetBookCover(
                   u.title,
                   u.author,
                   u.publisher,
-                  u.cleanIsbn || u.candidateIsbns[0] || ''
+                  targetIsbn,
+                  {
+                    isSharedBoxSetIsbn: Boolean(targetIsbn && sharedBoxSetIsbns.has(targetIsbn)),
+                  }
                 )
-                if (imgUrl && isSafePublicHttpUrl(imgUrl)) {
-                  resolvedById[u.id] = imgUrl
-                  setCoverCacheEntry(cache, u.cacheKey, imgUrl)
+                const finalUrl =
+                  imgUrl && isSafePublicHttpUrl(imgUrl)
+                    ? imgUrl
+                    : u.boxSetFallbackUrl && isSafePublicHttpUrl(u.boxSetFallbackUrl)
+                      ? u.boxSetFallbackUrl
+                      : ''
+                if (finalUrl) {
+                  resolvedById[u.id] = finalUrl
+                  setCoverCacheEntry(cache, u.cacheKey, finalUrl)
                   if (!u.meta.partToken && !u.meta.volNumber) {
-                    setCoverCacheEntry(cache, `title:${u.title}`, imgUrl)
+                    setCoverCacheEntry(cache, `title:${u.title}`, finalUrl)
                     if (u.candidateIsbns[0]) {
-                      setCoverCacheEntry(cache, `isbn:${u.candidateIsbns[0]}`, imgUrl)
+                      setCoverCacheEntry(cache, `isbn:${u.candidateIsbns[0]}`, finalUrl)
                     }
                   }
                 }

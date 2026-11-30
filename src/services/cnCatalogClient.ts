@@ -22,7 +22,7 @@ import {
 const ZJLIB_ORG_ID = '1916318653650423810'
 const ZJLIB_API_BASE = 'https://www.zjlib.cn/bff-api'
 const ZHIJIANG_DISTRICT_ID = '1916325141324353538'
-const COVER_LOCAL_CACHE_KEY = 'lh_client_cover_cache_v1'
+const COVER_LOCAL_CACHE_KEY = 'lh_client_cover_cache_v3'
 
 const clientQueryCache = new Map<string, { expiresAt: number; data: any }>()
 const clientCoverCache = new Map<string, string>()
@@ -38,7 +38,9 @@ function ensureLocalCoverCacheLoaded(): void {
     const parsed = JSON.parse(raw)
     if (parsed?.covers && typeof parsed.covers === 'object') {
       for (const [k, v] of Object.entries(parsed.covers)) {
-        if (typeof v === 'string' && v) clientCoverCache.set(k, v)
+        if (typeof v === 'string' && v && !v.includes('lain.bgm.tv')) {
+          clientCoverCache.set(k, v)
+        }
       }
     }
   } catch {
