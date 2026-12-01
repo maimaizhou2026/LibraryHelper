@@ -34,7 +34,7 @@ export default defineConfig({
     port: 5173,
     host: true,
     watch: {
-      ignored: ['**/.cover-cache.json'],
+      ignored: ['**/.cover-cache.json', '**/.visitor-stats.json'],
     },
   },
 })

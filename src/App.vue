@@ -24,6 +24,7 @@ import {
   Image as ImageIcon,
   Globe,
   LogOut,
+  Users,
 } from 'lucide-vue-next'
 import type { BorrowRecord, SyncMeta, VerdictType, LibrarySource } from './types/library'
 import {
@@ -66,6 +67,7 @@ import {
   type MapProviderOption,
 } from './utils/mapLink'
 import { apiFetch } from './services/cnCatalogClient'
+import { getCompositeVisitorIdentity } from './utils/visitorId'
 import versionInfo from '../version.json'
 import { DEMO_BORROW_RECORDS } from './data/demoRecords'
 import SyncImportModal from './components/SyncImportModal.vue'
@@ -77,6 +79,68 @@ import OnlineCatalogSection from './components/OnlineCatalogSection.vue'
 const records = ref<BorrowRecord[]>([])
 const syncMeta = ref<SyncMeta>({})
 const loading = ref(true)
+const uniqueVisitorCount = ref<number | null>((() => {
+  try {
+    const cached = Number(localStorage.getItem('lh_uv_count_cache_v1') || 0)
+    return cached > 0 ? cached : null
+  } catch {
+    return null
+  }
+})())
+let lastReportedVisitorSig = ''
+let visitorCheckInPromise: Promise<void> | null = null
+
+async function reportVisitorCheckIn(explicitAccount?: string, retryCount = 0) {
+  const accountHint =
+    explicitAccount || syncMeta.value.zjlibAccount || syncMeta.value.hzlibAccount || ''
+  const identity = getCompositeVisitorIdentity(accountHint)
+  const sig = `${identity.visitorId}:${identity.deviceFp}:${identity.readerHash}`
+  if (sig === lastReportedVisitorSig && uniqueVisitorCount.value !== null && retryCount === 0) {
+    return
+  }
+  if (visitorCheckInPromise && retryCount === 0) {
+    return visitorCheckInPromise.then(() => {
+      if (sig !== lastReportedVisitorSig) {
+        return reportVisitorCheckIn(explicitAccount, 0)
+      }
+    })
+  }
+
+  const task = (async () => {
+    try {
+      const resp = await apiFetch('/api/stats/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(identity),
+      })
+      const data = parseJsonSafe<any>(await resp.text())
+      if (data?.ok && typeof data.uniqueVisitors === 'number' && data.uniqueVisitors > 0) {
+        uniqueVisitorCount.value = data.uniqueVisitors
+        lastReportedVisitorSig = sig
+        try {
+          localStorage.setItem('lh_uv_count_cache_v1', String(data.uniqueVisitors))
+        } catch {
+          // ignore storage error
+        }
+        return
+      }
+    } catch {
+      // ignore visitor stats network failure silently
+    }
+    if (retryCount < 1 && typeof window !== 'undefined') {
+      setTimeout(() => {
+        reportVisitorCheckIn(explicitAccount, retryCount + 1)
+      }, 1500)
+    }
+  })()
+
+  visitorCheckInPromise = task.finally(() => {
+    if (visitorCheckInPromise === task) {
+      visitorCheckInPromise = null
+    }
+  })
+  return visitorCheckInPromise
+}
 
 // UI View Mode: responsive full width vs mobile phone frame simulator on PC
 const mobileFrameMode = ref(false)
@@ -897,7 +961,9 @@ onMounted(() => {
     mobileMapPickerState.value = { target, info, options }
   })
   loadSearchHistory()
-  reloadFromDB()
+  reloadFromDB().finally(() => {
+    reportVisitorCheckIn()
+  })
   if (typeof IntersectionObserver !== 'undefined') {
     localSentinelObserver = new IntersectionObserver(
       (entries) => {
@@ -1229,6 +1295,7 @@ async function handleImported(payload: {
       await saveSyncMeta(payload.syncMetaPatch)
     }
     await reloadFromDB()
+    reportVisitorCheckIn(payload.account)
     const retainedHint =
       res.retainedExpired > 0 ? `，保留本地早期历史 ${res.retainedExpired} 条` : ''
     showToast(
@@ -1449,15 +1516,22 @@ function getRepeatCount(title: string): number {
     <div class="bg-slate-900 text-slate-200 px-4 py-2 text-xs flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span
-          class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono border border-slate-700"
+          class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono border border-slate-700 whitespace-nowrap"
           :title="versionInfo.description"
         >
           v{{ versionInfo.version }}
         </span>
+        <span
+          class="px-2 py-0.5 rounded bg-slate-800 text-teal-300 border border-slate-700 flex items-center gap-1 whitespace-nowrap"
+          title="历史累计访问用户数（基于设备硬件指纹与本地唯一标识去重）"
+        >
+          <Users class="w-3 h-3 text-teal-400 shrink-0" />
+          <span>访问用户 {{ uniqueVisitorCount !== null ? uniqueVisitorCount.toLocaleString() : '1' }}</span>
+        </span>
       </div>
       <div class="flex items-center gap-2">
         <button
-          class="px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+          class="px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           :class="
             !mobileFrameMode
               ? 'bg-teal-600 text-white font-medium'
@@ -1466,10 +1540,10 @@ function getRepeatCount(title: string): number {
           @click="mobileFrameMode = false"
         >
           <Monitor class="w-3.5 h-3.5" />
-          PC 宽屏视图
+          PC模式
         </button>
         <button
-          class="px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+          class="px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           :class="
             mobileFrameMode
               ? 'bg-teal-600 text-white font-medium'
@@ -1478,7 +1552,7 @@ function getRepeatCount(title: string): number {
           @click="mobileFrameMode = true"
         >
           <Smartphone class="w-3.5 h-3.5" />
-          手机端预览框 (412px)
+          手机模式
         </button>
       </div>
     </div>
@@ -1510,7 +1584,7 @@ function getRepeatCount(title: string): number {
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <Library class="w-6 h-6 text-teal-300 shrink-0" />
-              <h1 class="font-extrabold tracking-tight" :class="isMobileLayout ? 'text-lg' : 'text-xl'">
+              <h1 class="font-extrabold tracking-tight whitespace-nowrap" :class="isMobileLayout ? 'text-lg' : 'text-xl'">
                 浙杭借书搭子
               </h1>
             </div>

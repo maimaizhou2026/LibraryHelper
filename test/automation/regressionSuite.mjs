@@ -83,6 +83,7 @@ async function runSuite() {
   const searchMod = await loadTsModule('src/utils/search.ts')
   const mapMod = await loadTsModule('src/utils/mapLink.ts')
   const cryptoMod = await loadTsModule('src/utils/cryptoAuth.ts')
+  const visitorMod = await loadTsModule('src/utils/visitorId.ts')
   const demoMod = await loadTsModule('src/data/demoRecords.ts')
   const apiMod = await import(pathToFileURL(path.join(ROOT_DIR, 'api', 'index.js')).href)
   const apiHandler = apiMod.default
@@ -496,6 +497,79 @@ async function runSuite() {
         '应精准命中《绍宋．叁》卷次'
       )
       return `命中 ${items.length} 条结果 (浙图 ${res.json.zjTotal} / 杭图 ${res.json.hzTotal})`
+    }
+  )
+
+  await testCase(
+    'Visitor UV Dedup',
+    '三级复合标识（UUID + 设备指纹 + 读者证Hash）去重与 /api/stats/visit 统计验收',
+    async () => {
+      const identity = visitorMod.getCompositeVisitorIdentity('ZJ88886666')
+      assert.ok(visitorMod.isValidVisitorHexToken(identity.visitorId), 'visitorId 应为合法定长 Hex')
+      assert.ok(visitorMod.isValidVisitorHexToken(identity.deviceFp), 'deviceFp 应为合法定长 Hex')
+      assert.ok(visitorMod.isValidVisitorHexToken(identity.readerHash), 'readerHash 应为合法定长 Hex')
+
+      const fpA = visitorMod.hashVisitorToken(`test-device-A-${startedAt}`)
+      const vidA1 = visitorMod.hashVisitorToken(`test-vid-A1-${startedAt}`)
+      const vidA2 = visitorMod.hashVisitorToken(`test-vid-A2-${startedAt}`)
+      const readerA = visitorMod.hashVisitorToken(`test-reader-A-${startedAt}`)
+      const fpB = visitorMod.hashVisitorToken(`test-device-B-${startedAt}`)
+      const vidB = visitorMod.hashVisitorToken(`test-vid-B-${startedAt}`)
+
+      const statsFilePath = path.join(ROOT_DIR, '.visitor-stats.json')
+      const backupTxt = await fs.readFile(statsFilePath, 'utf8').catch(() => null)
+      try {
+        // 1. 新设备首次访问 -> UV +1
+        const r1 = await invokeApi(apiHandler, {
+          method: 'POST',
+          url: '/api/stats/visit',
+          body: { visitorId: vidA1, deviceFp: fpA, readerHash: readerA },
+        })
+        assert.equal(r1.status, 200)
+        assert.equal(r1.json?.ok, true)
+        assert.equal(r1.json?.isNewVisitor, true)
+        const uvAfterFirst = r1.json.uniqueVisitors
+
+        // 2. 同设备开启无痕模式（新 visitorId，但相同硬件指纹 deviceFp）-> 自动去重，UV 不变
+        const r2 = await invokeApi(apiHandler, {
+          method: 'POST',
+          url: '/api/stats/visit',
+          body: { visitorId: vidA2, deviceFp: fpA, readerHash: '' },
+        })
+        assert.equal(r2.json?.ok, true)
+        assert.equal(r2.json?.isNewVisitor, false)
+        assert.equal(r2.json?.uniqueVisitors, uvAfterFirst)
+
+        // 3. 同一读者换另一台设备登录（新 visitorId + 新 deviceFp，但相同 readerHash）-> 自动归并，UV 不变
+        const r3 = await invokeApi(apiHandler, {
+          method: 'POST',
+          url: '/api/stats/visit',
+          body: { visitorId: vidB, deviceFp: fpB, readerHash: readerA },
+        })
+        assert.equal(r3.json?.ok, true)
+        assert.equal(r3.json?.isNewVisitor, false)
+        assert.equal(r3.json?.uniqueVisitors, uvAfterFirst)
+
+        // 4. 异地网络下另一位使用同款型号手机的读者（相同硬件 deviceFp，但不同网段 + 不同 visitorId）-> 正常计为新访客 UV +1
+        const vidC = visitorMod.hashVisitorToken(`test-vid-C-${startedAt}`)
+        const r4 = await invokeApi(apiHandler, {
+          method: 'POST',
+          url: '/api/stats/visit',
+          headers: { 'x-forwarded-for': '203.0.113.88' },
+          body: { visitorId: vidC, deviceFp: fpA, readerHash: '' },
+        })
+        assert.equal(r4.json?.ok, true)
+        assert.equal(r4.json?.isNewVisitor, true)
+        assert.equal(r4.json?.uniqueVisitors, uvAfterFirst + 1)
+
+        return `首次计数=${uvAfterFirst}，同网段无痕去重、跨设备同证归并、异地同机型防碰撞均通过`
+      } finally {
+        if (backupTxt !== null) {
+          await fs.writeFile(statsFilePath, backupTxt, 'utf8')
+        } else {
+          await fs.unlink(statsFilePath).catch(() => {})
+        }
+      }
     }
   )
 

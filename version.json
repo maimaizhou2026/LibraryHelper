@@ -1,5 +1,5 @@
 {
-  "version": "1.0.12",
+  "version": "1.0.13",
   "updatedAt": "2026-11-30",
-  "description": "优化多卷共用套书 ISBN 的单册封面匹配：新增套书共用 ISBN 识别、Bangumi 单行本结构化分卷封面库与百度图片控制字符容错，精准区分各卷封面"
+  "description": "新增首页顶部历史访问用户数统计与三级复合标识（本地 UUID + 设备硬件指纹 + 读者证脱敏 Hash）去重机制，支持 Upstash Redis 与本地原子持久化"
 }

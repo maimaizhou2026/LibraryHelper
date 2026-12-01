@@ -99,3 +99,12 @@
 - **检索触发控制与「先快后大（4 + 12）」封面补全策略**：
   - **本地借阅检索**：输入停顿 **1000ms** 防抖触发；缺失封面采用「首屏前 4 本极速请求 + 后续 12 本合并请求」并配备序列号抢占（`localCoverResolveSeq`），优先命中本地 `localStorage`（`lh_client_cover_cache_v1`）与 Vercel `.cover-cache.json`，**0 阿里云函数调用**；
   - **在线全馆检索**：严格限制仅在用户主动点击「在线搜索」/按回车或点击底部「加载更多书目」按钮时发起网络请求；切换「只看有书 / 自动归类 / 分馆下拉框」直接复用 45 秒客户端管道缓存。
+
+### 3.12 首页顶部历史访问用户数统计与三级复合唯一标识去重（`src/utils/visitorId.ts` + `src/server/visitorStats.ts` + `/api/stats/visit`）
+- **三级递进复合唯一标识（替代 Web 环境不可获取的网卡 MAC 地址）**：
+  1. **L1 本地持久化匿名 UUID（`lh_visitor_uuid_v1` + Cookie `lh_vid`）**：首次访问自动生成 32 位 Hex 标识并写入 `localStorage` 与 1 年期 First-Party Cookie，双存储互愈恢复；
+  2. **L2 设备硬件与图形特征指纹（`lh_device_fp_v1`）**：采集设备 WebGL GPU 渲染器型号（`UNMASKED_RENDERER_WEBGL`）、Canvas 2D 几何/字体微像素特征、物理屏幕分辨率归一化、CPU 线程数、内存及系统时区，通过确定性多通道雪崩哈希生成 32 位 Hex 设备指纹，即使清理缓存或开启无痕窗口，同一台手机/电脑仍映射为同一访客；
+  3. **L3 读者证单向脱敏哈希**：当用户同步过浙图或杭图借阅记录时，对读者证号进行前端加盐不可逆哈希（Zero-PII），实现同一读者跨手机与 PC 设备的自动归并去重。
+- **Upstash Redis (HyperLogLog) + 本地原子文件双持久化**：
+  - 服务端 `/api/stats/visit` 维护 `vid:` / `fp:` / `reader:` 三类签署别名到唯一 `canonicalId` 的归并映射，任一标识命中历史记录即判定为老访客，不重复累加；
+  - 支持配置 `UPSTASH_REDIS_REST_URL` / `KV_REST_API_URL` 通过 Redis `PFADD` + `PFCOUNT` 实现 Serverless 跨生命周期永久去重计数，并自动降级同步至本地 `.visitor-stats.json`（及 `os.tmpdir()` 兜底），在顶部深色状态栏（版本号旁）实时展示 `访问用户 X,XXX`。

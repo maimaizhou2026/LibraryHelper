@@ -14,6 +14,7 @@ import {
   getLibraryBranchPriority,
   ZJLIB_BRANCH_CONFIG,
 } from '../utils/mapLink'
+import { recordVisitorAndGetStats } from './visitorStats'
 
 const DEFAULT_BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -1894,6 +1895,56 @@ export function registerLibraryApiMiddlewares(rawServer: {
             serverTime: new Date().toISOString(),
           })
         )
+      })
+
+      server.middlewares.use('/api/stats/visit', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        try {
+          const method = (req.method || 'GET').toUpperCase()
+          if (method !== 'GET' && method !== 'POST') {
+            res.statusCode = 405
+            res.end(JSON.stringify({ ok: false, message: 'Method Not Allowed' }))
+            return
+          }
+
+          let visitorId = ''
+          let deviceFp = ''
+          let readerHash = ''
+
+          if (method === 'POST') {
+            const body = await readJsonBody(req)
+            visitorId = String(body.visitorId || '').trim()
+            deviceFp = String(body.deviceFp || '').trim()
+            readerHash = String(body.readerHash || '').trim()
+          } else {
+            const urlObj = new URL(req.url || '', 'http://localhost')
+            visitorId = (urlObj.searchParams.get('vid') || '').trim()
+            deviceFp = (urlObj.searchParams.get('fp') || '').trim()
+            readerHash = (urlObj.searchParams.get('reader') || '').trim()
+          }
+
+          const stats = await recordVisitorAndGetStats({
+            visitorId,
+            deviceFp,
+            readerHash,
+            clientIp: getClientIp(req),
+          })
+          res.end(
+            JSON.stringify({
+              ok: true,
+              ...stats,
+            })
+          )
+        } catch (err: any) {
+          res.statusCode = err?.statusCode || 500
+          res.end(
+            JSON.stringify({
+              ok: false,
+              reqId: req.__reqId,
+              message: formatUpstreamError(err, '统计访问人数异常', req, '/api/stats/visit'),
+            })
+          )
+        }
       })
 
       server.middlewares.use('/api/health', async (req, res) => {

@@ -5667,14 +5667,14 @@ var require_util = __commonJS({
         }
         const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
         let origin = url.origin != null ? url.origin : `${url.protocol || ""}//${url.hostname || ""}:${port}`;
-        let path2 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+        let path3 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path2 && path2[0] !== "/") {
-          path2 = `/${path2}`;
+        if (path3 && path3[0] !== "/") {
+          path3 = `/${path3}`;
         }
-        return new URL(`${origin}${path2}`);
+        return new URL(`${origin}${path3}`);
       }
       if (!isHttpOrHttpsPrefixed(url.origin || url.protocol)) {
         throw new InvalidArgumentError("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -6509,9 +6509,9 @@ var require_diagnostics = __commonJS({
         "undici:client:sendHeaders",
         (evt) => {
           const {
-            request: { method, path: path2, origin }
+            request: { method, path: path3, origin }
           } = evt;
-          debugLog("sending request to %s %s%s", method, origin, path2);
+          debugLog("sending request to %s %s%s", method, origin, path3);
         }
       );
     }
@@ -6529,14 +6529,14 @@ var require_diagnostics = __commonJS({
         "undici:request:headers",
         (evt) => {
           const {
-            request: { method, path: path2, origin },
+            request: { method, path: path3, origin },
             response: { statusCode }
           } = evt;
           debugLog(
             "received response to %s %s%s - HTTP %d",
             method,
             origin,
-            path2,
+            path3,
             statusCode
           );
         }
@@ -6545,23 +6545,23 @@ var require_diagnostics = __commonJS({
         "undici:request:trailers",
         (evt) => {
           const {
-            request: { method, path: path2, origin }
+            request: { method, path: path3, origin }
           } = evt;
-          debugLog("trailers received from %s %s%s", method, origin, path2);
+          debugLog("trailers received from %s %s%s", method, origin, path3);
         }
       );
       diagnosticsChannel.subscribe(
         "undici:request:error",
         (evt) => {
           const {
-            request: { method, path: path2, origin },
+            request: { method, path: path3, origin },
             error
           } = evt;
           debugLog(
             "request to %s %s%s errored - %s",
             method,
             origin,
-            path2,
+            path3,
             error.message
           );
         }
@@ -6676,7 +6676,7 @@ var require_request = __commonJS({
     var kHandler = Symbol("handler");
     var Request = class {
       constructor(origin, {
-        path: path2,
+        path: path3,
         method,
         body,
         headers,
@@ -6693,11 +6693,11 @@ var require_request = __commonJS({
         maxRedirections,
         typeOfService
       }, handler2) {
-        if (typeof path2 !== "string") {
+        if (typeof path3 !== "string") {
           throw new InvalidArgumentError("path must be a string");
-        } else if (path2[0] !== "/" && !(path2.startsWith("http://") || path2.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path3[0] !== "/" && !(path3.startsWith("http://") || path3.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path2)) {
+        } else if (invalidPathRegex.test(path3)) {
           throw new InvalidArgumentError("invalid request path");
         }
         if (typeof method !== "string") {
@@ -6772,7 +6772,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? serializePathWithQuery(path2, query) : path2;
+        this.path = query ? serializePathWithQuery(path3, query) : path3;
         this.origin = origin;
         this.protocol = getProtocolFromUrlString(origin);
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
@@ -12016,7 +12016,7 @@ var require_client_h1 = __commonJS({
       }
     }
     function writeH1(client, request) {
-      const { method, path: path2, host, upgrade, blocking, reset } = request;
+      const { method, path: path3, host, upgrade, blocking, reset } = request;
       let { body, headers, contentLength } = request;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
@@ -12092,7 +12092,7 @@ var require_client_h1 = __commonJS({
         socket[kBlocking] = true;
       }
       setTypeOfService(socket, request);
-      let header = `${method} ${path2} HTTP/1.1\r
+      let header = `${method} ${path3} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -12769,7 +12769,7 @@ var require_client_h2 = __commonJS({
       const headersTimeout = request.headersTimeout ?? client[kHeadersTimeout];
       const bodyTimeout = request.bodyTimeout ?? client[kBodyTimeout];
       const session = client[kHTTP2Session];
-      const { method, path: path2, host, upgrade, expectContinue, signal, protocol, headers: reqHeaders } = request;
+      const { method, path: path3, host, upgrade, expectContinue, signal, protocol, headers: reqHeaders } = request;
       let { body } = request;
       if (upgrade != null && upgrade !== "websocket") {
         util.errorRequest(client, request, new InvalidArgumentError(`Custom upgrade "${upgrade}" not supported over HTTP/2`));
@@ -12838,7 +12838,7 @@ var require_client_h2 = __commonJS({
           }
           headers[HTTP2_HEADER_METHOD] = "CONNECT";
           headers[HTTP2_HEADER_PROTOCOL] = "websocket";
-          headers[HTTP2_HEADER_PATH] = path2;
+          headers[HTTP2_HEADER_PATH] = path3;
           if (protocol === "ws:" || protocol === "wss:") {
             headers[HTTP2_HEADER_SCHEME] = protocol === "ws:" ? "http" : "https";
           } else {
@@ -12890,7 +12890,7 @@ var require_client_h2 = __commonJS({
         stream.setTimeout(headersTimeout);
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path2;
+      headers[HTTP2_HEADER_PATH] = path3;
       headers[HTTP2_HEADER_SCHEME] = protocol === "http:" ? "http" : "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -15246,10 +15246,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path2 = "/",
+          path: path3 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path2;
+        opts.path = origin + path3;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL(origin);
           headers.host = host;
@@ -17409,20 +17409,20 @@ var require_mock_utils = __commonJS({
       }
       return normalizedQp;
     }
-    function safeUrl(path2) {
-      if (typeof path2 !== "string") {
-        return path2;
+    function safeUrl(path3) {
+      if (typeof path3 !== "string") {
+        return path3;
       }
-      const pathSegments = path2.split("?", 3);
+      const pathSegments = path3.split("?", 3);
       if (pathSegments.length !== 2) {
-        return path2;
+        return path3;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path2, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path2);
+    function matchKey(mockDispatch2, { path: path3, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path3);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -17447,8 +17447,8 @@ var require_mock_utils = __commonJS({
       const basePath = key.query ? serializePathWithQuery(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
       const resolvedPathWithoutTrailingSlash = removeTrailingSlash(resolvedPath);
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path2, ignoreTrailingSlash }) => {
-        return ignoreTrailingSlash ? matchValue(removeTrailingSlash(safeUrl(path2)), resolvedPathWithoutTrailingSlash) : matchValue(safeUrl(path2), resolvedPath);
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path3, ignoreTrailingSlash }) => {
+        return ignoreTrailingSlash ? matchValue(removeTrailingSlash(safeUrl(path3)), resolvedPathWithoutTrailingSlash) : matchValue(safeUrl(path3), resolvedPath);
       });
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
@@ -17487,19 +17487,19 @@ var require_mock_utils = __commonJS({
         mockDispatches.splice(index2, 1);
       }
     }
-    function removeTrailingSlash(path2) {
-      while (path2.endsWith("/")) {
-        path2 = path2.slice(0, -1);
+    function removeTrailingSlash(path3) {
+      while (path3.endsWith("/")) {
+        path3 = path3.slice(0, -1);
       }
-      if (path2.length === 0) {
-        path2 = "/";
+      if (path3.length === 0) {
+        path3 = "/";
       }
-      return path2;
+      return path3;
     }
     function buildKey(opts) {
-      const { path: path2, method, body, headers, query } = opts;
+      const { path: path3, method, body, headers, query } = opts;
       return {
-        path: path2,
+        path: path3,
         method,
         body,
         headers,
@@ -18189,10 +18189,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path2, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path3, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path2,
+            Path: path3,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -18274,9 +18274,9 @@ var require_mock_agent = __commonJS({
         const acceptNonStandardSearchParameters = this[kMockAgentAcceptsNonStandardSearchParameters];
         const dispatchOpts = { ...opts };
         if (acceptNonStandardSearchParameters && dispatchOpts.path) {
-          const [path2, searchParams] = dispatchOpts.path.split("?");
+          const [path3, searchParams] = dispatchOpts.path.split("?");
           const normalizedSearchParams = normalizeSearchParams(searchParams, acceptNonStandardSearchParameters);
-          dispatchOpts.path = `${path2}?${normalizedSearchParams}`;
+          dispatchOpts.path = `${path3}?${normalizedSearchParams}`;
         }
         return this[kAgent].dispatch(dispatchOpts, handler2);
       }
@@ -18404,8 +18404,8 @@ var require_snapshot_utils = __commonJS({
         match: new Set(matchHeaders.map((header) => caseSensitive ? header : header.toLowerCase()))
       };
     }
-    var crypto2 = runtimeFeatures.has("crypto") ? __require("node:crypto") : null;
-    var hashId = crypto2?.hash ? (value) => crypto2.hash("sha256", value, "base64url") : (value) => Buffer.from(value).toString("base64url");
+    var crypto3 = runtimeFeatures.has("crypto") ? __require("node:crypto") : null;
+    var hashId = crypto3?.hash ? (value) => crypto3.hash("sha256", value, "base64url") : (value) => Buffer.from(value).toString("base64url");
     function isUndiciHeaders(headers) {
       return Array.isArray(headers) && (headers.length & 1) === 0;
     }
@@ -18677,12 +18677,12 @@ var require_snapshot_recorder = __commonJS({
        * @return {Promise<void>} - Resolves when snapshots are loaded
        */
       async loadSnapshots(filePath) {
-        const path2 = filePath || this.#snapshotPath;
-        if (!path2) {
+        const path3 = filePath || this.#snapshotPath;
+        if (!path3) {
           throw new InvalidArgumentError("Snapshot path is required");
         }
         try {
-          const data2 = await readFile(resolve(path2), "utf8");
+          const data2 = await readFile(resolve(path3), "utf8");
           const parsed = JSON.parse(data2);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -18696,7 +18696,7 @@ var require_snapshot_recorder = __commonJS({
           if (error.code === "ENOENT") {
             this.#snapshots.clear();
           } else {
-            throw new UndiciError(`Failed to load snapshots from ${path2}`, { cause: error });
+            throw new UndiciError(`Failed to load snapshots from ${path3}`, { cause: error });
           }
         }
       }
@@ -18707,11 +18707,11 @@ var require_snapshot_recorder = __commonJS({
        * @returns {Promise<void>} - Resolves when snapshots are saved
        */
       async saveSnapshots(filePath) {
-        const path2 = filePath || this.#snapshotPath;
-        if (!path2) {
+        const path3 = filePath || this.#snapshotPath;
+        if (!path3) {
           throw new InvalidArgumentError("Snapshot path is required");
         }
-        const resolvedPath = resolve(path2);
+        const resolvedPath = resolve(path3);
         await mkdir(dirname(resolvedPath), { recursive: true });
         const data2 = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
@@ -19352,15 +19352,15 @@ var require_redirect_handler = __commonJS({
           receivedAt: Date.now()
         });
         const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path2 = search ? `${pathname}${search}` : pathname;
-        const redirectUrlString = `${origin}${path2}`;
+        const path3 = search ? `${pathname}${search}` : pathname;
+        const redirectUrlString = `${origin}${path3}`;
         for (const historyUrl of this.history) {
           if (historyUrl.toString() === redirectUrlString) {
             throw new InvalidArgumentError(`Redirect loop detected. Cannot redirect to ${origin}. This typically happens when using a Client or Pool with cross-origin redirects. Use an Agent for cross-origin redirects.`);
           }
         }
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-        this.opts.path = path2;
+        this.opts.path = path3;
         this.opts.origin = origin;
         this.opts.query = null;
       }
@@ -21177,10 +21177,10 @@ var require_cache_handler = __commonJS({
       }
       return locationUrl.pathname + locationUrl.search;
     }
-    function deleteCachedUri(store, cacheKey, path2) {
+    function deleteCachedUri(store, cacheKey, path3) {
       deleteCachedValue(store, {
         ...cacheKey,
-        path: path2
+        path: path3
       });
       for (let i = 0; i < util.safeHTTPMethods.length; i++) {
         const method = util.safeHTTPMethods[i];
@@ -21188,7 +21188,7 @@ var require_cache_handler = __commonJS({
           deleteCachedValue(store, {
             ...cacheKey,
             method,
-            path: path2
+            path: path3
           });
         }
       }
@@ -21199,9 +21199,9 @@ var require_cache_handler = __commonJS({
       }
       const values = Array.isArray(headerValue) ? headerValue : [headerValue];
       for (let i = 0; i < values.length; i++) {
-        const path2 = getSameOriginPath(cacheKey, values[i]);
-        if (path2 !== void 0) {
-          deleteCachedUri(store, cacheKey, path2);
+        const path3 = getSameOriginPath(cacheKey, values[i]);
+        if (path3 !== void 0) {
+          deleteCachedUri(store, cacheKey, path3);
         }
       }
     }
@@ -25603,10 +25603,10 @@ var require_subresource_integrity = __commonJS({
     var { runtimeFeatures } = require_runtime_features();
     var { asciiLowercase } = require_infra();
     var validSRIHashAlgorithmTokenSet = /* @__PURE__ */ new Map([["sha256", 0], ["sha384", 1], ["sha512", 2]]);
-    var crypto2;
+    var crypto3;
     if (runtimeFeatures.has("crypto")) {
-      crypto2 = __require("node:crypto");
-      const cryptoHashes = crypto2.getHashes();
+      crypto3 = __require("node:crypto");
+      const cryptoHashes = crypto3.getHashes();
       if (cryptoHashes.length === 0) {
         validSRIHashAlgorithmTokenSet.clear();
       }
@@ -25694,7 +25694,7 @@ var require_subresource_integrity = __commonJS({
       return result;
     }
     var applyAlgorithmToBytes = (algorithm, bytes) => {
-      return crypto2.hash(algorithm, bytes, "base64");
+      return crypto3.hash(algorithm, bytes, "base64");
     };
     function caseSensitiveMatch(actualValue, expectedValue) {
       let actualValueLength = actualValue.length;
@@ -26689,11 +26689,11 @@ var require_fetch = __commonJS({
       function dispatch({ body }) {
         const url = requestCurrentURL(request);
         const agent = fetchParams.controller.dispatcher;
-        const path2 = url.pathname + url.search;
+        const path3 = url.pathname + url.search;
         const hasTrailingQuestionMark = url.search.length === 0 && url.href[url.href.length - url.hash.length - 1] === "?";
         return new Promise((resolve, reject) => agent.dispatch(
           {
-            path: hasTrailingQuestionMark ? `${path2}?` : path2,
+            path: hasTrailingQuestionMark ? `${path3}?` : path3,
             origin: url.origin,
             method: request.method,
             body: agent.isMockActive ? request.body && (request.body.source || request.body.stream) : body,
@@ -27640,9 +27640,9 @@ var require_util4 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path2) {
-      for (let i = 0; i < path2.length; ++i) {
-        const code = path2.charCodeAt(i);
+    function validateCookiePath(path3) {
+      for (let i = 0; i < path3.length; ++i) {
+        const code = path3.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -28682,7 +28682,7 @@ var require_connection = __commonJS({
     var { WebsocketFrameSend } = require_frame();
     var assert = __require("node:assert");
     var { runtimeFeatures } = require_runtime_features();
-    var crypto2 = runtimeFeatures.has("crypto") ? __require("node:crypto") : null;
+    var crypto3 = runtimeFeatures.has("crypto") ? __require("node:crypto") : null;
     var warningEmitted = false;
     function establishWebSocketConnection(url, protocols, client, handler2, options) {
       const requestURL = url;
@@ -28702,7 +28702,7 @@ var require_connection = __commonJS({
         const headersList = getHeadersList(new Headers(options.headers));
         request.headersList = headersList;
       }
-      const keyValue = crypto2.randomBytes(16).toString("base64");
+      const keyValue = crypto3.randomBytes(16).toString("base64");
       request.headersList.append("sec-websocket-key", keyValue, true);
       request.headersList.append("sec-websocket-version", "13", true);
       for (const protocol of protocols) {
@@ -28742,7 +28742,7 @@ var require_connection = __commonJS({
             return;
           }
           const secWSAccept = response.headersList.get("Sec-WebSocket-Accept");
-          const digest = crypto2.hash("sha1", keyValue + uid, "base64");
+          const digest = crypto3.hash("sha1", keyValue + uid, "base64");
           if (secWSAccept !== digest) {
             failHandshake(handler2, response, 1002, "Incorrect hash received in Sec-WebSocket-Accept header.");
             return;
@@ -31078,11 +31078,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError("invalid opts.path");
           }
-          let path2 = opts.path;
+          let path3 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path2 = `/${path2}`;
+            path3 = `/${path3}`;
           }
-          url = new URL(util.parseOrigin(url).origin + path2);
+          url = new URL(util.parseOrigin(url).origin + path3);
         } else {
           if (!opts) {
             opts = typeof url === "object" ? url : {};
@@ -34223,12 +34223,12 @@ var require_src = __commonJS({
 });
 
 // src/server/libraryProxy.ts
-import crypto from "node:crypto";
-import fs from "node:fs/promises";
+import crypto2 from "node:crypto";
+import fs2 from "node:fs/promises";
 import http from "node:http";
 import https from "node:https";
-import os from "node:os";
-import path from "node:path";
+import os2 from "node:os";
+import path2 from "node:path";
 import zlib from "node:zlib";
 
 // node_modules/cheerio/dist/esm/options.js
@@ -48678,9 +48678,9 @@ var import_sm_crypto = __toESM(require_src(), 1);
 
 // version.json
 var version_default = {
-  version: "1.0.12",
+  version: "1.0.13",
   updatedAt: "2026-11-30",
-  description: "\u4F18\u5316\u591A\u5377\u5171\u7528\u5957\u4E66 ISBN \u7684\u5355\u518C\u5C01\u9762\u5339\u914D\uFF1A\u65B0\u589E\u5957\u4E66\u5171\u7528 ISBN \u8BC6\u522B\u3001Bangumi \u5355\u884C\u672C\u7ED3\u6784\u5316\u5206\u5377\u5C01\u9762\u5E93\u4E0E\u767E\u5EA6\u56FE\u7247\u63A7\u5236\u5B57\u7B26\u5BB9\u9519\uFF0C\u7CBE\u51C6\u533A\u5206\u5404\u5377\u5C01\u9762"
+  description: "\u65B0\u589E\u9996\u9875\u9876\u90E8\u5386\u53F2\u8BBF\u95EE\u7528\u6237\u6570\u7EDF\u8BA1\u4E0E\u4E09\u7EA7\u590D\u5408\u6807\u8BC6\uFF08\u672C\u5730 UUID + \u8BBE\u5907\u786C\u4EF6\u6307\u7EB9 + \u8BFB\u8005\u8BC1\u8131\u654F Hash\uFF09\u53BB\u91CD\u673A\u5236\uFF0C\u652F\u6301 Upstash Redis \u4E0E\u672C\u5730\u539F\u5B50\u6301\u4E45\u5316"
 };
 
 // addr/zjlib_branches.json
@@ -49539,6 +49539,246 @@ function getLibraryBranchPriority(library, libName, location = "") {
   return 3;
 }
 
+// src/server/visitorStats.ts
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+var VISITOR_STATS_FILE = path.resolve(process.cwd(), ".visitor-stats.json");
+var FALLBACK_VISITOR_STATS_FILE = path.join(os.tmpdir(), "library-helper-visitor-stats.json");
+var MAX_VISITOR_ALIAS_ENTRIES = 12e3;
+var REDIS_HLL_KEY = "lh:visitors:uv:v1";
+var memoryStatsState = null;
+var loadingStatsPromise = null;
+var statsFileMtimeMs = 0;
+var statsWriteChain = Promise.resolve();
+function createSafeAliasMap(raw) {
+  const map2 = /* @__PURE__ */ Object.create(null);
+  if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw)) {
+      if (k && k !== "__proto__" && k !== "constructor" && k !== "prototype" && typeof v === "string" && /^[a-z]+:[a-f0-9]{16,64}$/i.test(k) && /^[a-f0-9]{16,64}$/i.test(v)) {
+        map2[k.toLowerCase()] = v.toLowerCase();
+      }
+    }
+  }
+  return map2;
+}
+function normalizeVisitorHex(raw) {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return "";
+  if (/^[a-f0-9]{16,64}$/.test(trimmed)) {
+    return trimmed.slice(0, 32);
+  }
+  return crypto.createHash("sha256").update(`lh-uv-norm::${trimmed}`).digest("hex").slice(0, 32);
+}
+function extractSubnetScope(rawIp) {
+  const ip = String(rawIp || "").trim().toLowerCase();
+  if (!ip || ip === "127.0.0.1" || ip === "::1" || ip === "localhost") {
+    return "loopback";
+  }
+  const ipv4Match = ip.match(/(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}/);
+  if (ipv4Match) {
+    return `v4:${ipv4Match[1]}`;
+  }
+  if (ip.includes(":")) {
+    const parts = ip.split(":").filter(Boolean).slice(0, 3);
+    return `v6:${parts.join(":")}`;
+  }
+  return "net";
+}
+function parseStatsJson(rawText) {
+  const parsed = JSON.parse(rawText);
+  const aliases2 = createSafeAliasMap(parsed?.aliases);
+  const distinctCanonicals = new Set(Object.values(aliases2)).size;
+  const savedCount = Math.max(0, Math.floor(Number(parsed?.totalUniqueVisitors) || 0));
+  return {
+    totalUniqueVisitors: Math.max(savedCount, distinctCanonicals),
+    updatedAt: typeof parsed?.updatedAt === "string" ? parsed.updatedAt : (/* @__PURE__ */ new Date()).toISOString(),
+    aliases: aliases2
+  };
+}
+async function loadVisitorStatsState() {
+  if (loadingStatsPromise) {
+    return loadingStatsPromise;
+  }
+  loadingStatsPromise = (async () => {
+    try {
+      const st = await fs.stat(VISITOR_STATS_FILE);
+      if (memoryStatsState && st.mtimeMs === statsFileMtimeMs) {
+        return memoryStatsState;
+      }
+      const txt = await fs.readFile(VISITOR_STATS_FILE, "utf8");
+      memoryStatsState = parseStatsJson(txt);
+      statsFileMtimeMs = st.mtimeMs;
+      return memoryStatsState;
+    } catch {
+      if (memoryStatsState) return memoryStatsState;
+    }
+    try {
+      const fallbackTxt = await fs.readFile(FALLBACK_VISITOR_STATS_FILE, "utf8");
+      memoryStatsState = parseStatsJson(fallbackTxt);
+    } catch {
+      memoryStatsState = {
+        totalUniqueVisitors: 0,
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        aliases: createSafeAliasMap()
+      };
+    }
+    return memoryStatsState;
+  })();
+  try {
+    return await loadingStatsPromise;
+  } finally {
+    loadingStatsPromise = null;
+  }
+}
+async function saveVisitorStatsState(state) {
+  memoryStatsState = state;
+  const serialized = JSON.stringify(
+    {
+      totalUniqueVisitors: state.totalUniqueVisitors,
+      updatedAt: state.updatedAt,
+      aliases: state.aliases
+    },
+    null,
+    2
+  );
+  statsWriteChain = statsWriteChain.then(async () => {
+    const writeAtomically = async (targetPath) => {
+      const tmpPath = `${targetPath}.${process.pid}.tmp`;
+      await fs.writeFile(tmpPath, serialized, "utf8");
+      await fs.rename(tmpPath, targetPath);
+    };
+    try {
+      await writeAtomically(VISITOR_STATS_FILE);
+      const st = await fs.stat(VISITOR_STATS_FILE).catch(() => null);
+      if (st) statsFileMtimeMs = st.mtimeMs;
+    } catch {
+      try {
+        await writeAtomically(FALLBACK_VISITOR_STATS_FILE);
+      } catch {
+      }
+    }
+  });
+  return statsWriteChain;
+}
+function getUpstashRedisConfig() {
+  const url = String(
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || ""
+  ).trim();
+  const token = String(
+    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || ""
+  ).trim();
+  if (!url || !token || !/^https?:\/\//i.test(url)) return null;
+  return { url: url.replace(/\/+$/, ""), token };
+}
+async function syncWithUpstashRedis(canonicalId) {
+  const cfg = getUpstashRedisConfig();
+  if (!cfg) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const commands = canonicalId ? [
+      ["PFADD", REDIS_HLL_KEY, canonicalId],
+      ["PFCOUNT", REDIS_HLL_KEY]
+    ] : [["PFCOUNT", REDIS_HLL_KEY]];
+    const resp = await globalThis.fetch(`${cfg.url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(commands),
+      signal: controller.signal
+    });
+    if (!resp.ok) return null;
+    const data2 = await resp.json();
+    if (!Array.isArray(data2)) return null;
+    if (canonicalId && data2.length >= 2) {
+      const added = Number(data2[0]?.result) === 1;
+      const count2 = Math.max(0, Number(data2[1]?.result) || 0);
+      return { count: count2, added };
+    }
+    const count = Math.max(0, Number(data2[0]?.result) || 0);
+    return { count, added: false };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function ensureAliasCapacity(aliases2) {
+  const keys = Object.keys(aliases2);
+  if (keys.length >= MAX_VISITOR_ALIAS_ENTRIES) {
+    const evictCount = Math.max(1, keys.length - MAX_VISITOR_ALIAS_ENTRIES + 200);
+    for (let i = 0; i < evictCount; i++) {
+      delete aliases2[keys[i]];
+    }
+  }
+}
+async function recordVisitorAndGetStats(input) {
+  const state = await loadVisitorStatsState();
+  const vid = normalizeVisitorHex(input.visitorId);
+  const fp = normalizeVisitorHex(input.deviceFp);
+  const reader = normalizeVisitorHex(input.readerHash);
+  const subnetScope = extractSubnetScope(input.clientIp);
+  const netFp = fp ? normalizeVisitorHex(`netfp::${subnetScope}::${fp}`) : "";
+  const candidateKeys = [];
+  if (reader) candidateKeys.push(`reader:${reader}`);
+  if (vid) candidateKeys.push(`vid:${vid}`);
+  if (netFp) candidateKeys.push(`fp:${netFp}`);
+  let canonicalId = "";
+  for (const key of candidateKeys) {
+    const existing = state.aliases[key];
+    if (existing) {
+      canonicalId = existing;
+      break;
+    }
+  }
+  let isNewLocal = false;
+  let aliasChanged = false;
+  if (candidateKeys.length > 0) {
+    if (!canonicalId) {
+      canonicalId = vid || netFp || reader;
+      isNewLocal = true;
+      state.totalUniqueVisitors += 1;
+    }
+    ensureAliasCapacity(state.aliases);
+    for (const key of candidateKeys) {
+      if (state.aliases[key] !== canonicalId) {
+        state.aliases[key] = canonicalId;
+        aliasChanged = true;
+      }
+    }
+  }
+  const distinctCanonicals = new Set(Object.values(state.aliases)).size;
+  if (distinctCanonicals > state.totalUniqueVisitors) {
+    state.totalUniqueVisitors = distinctCanonicals;
+  }
+  const redisRes = await syncWithUpstashRedis(canonicalId || null);
+  let isNewVisitor = isNewLocal;
+  let storageMode = "local";
+  if (redisRes) {
+    storageMode = "redis+local";
+    if (redisRes.count > state.totalUniqueVisitors) {
+      state.totalUniqueVisitors = redisRes.count;
+      aliasChanged = true;
+    }
+    isNewVisitor = isNewLocal || redisRes.added;
+  }
+  if (isNewLocal || aliasChanged) {
+    state.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    await saveVisitorStatsState(state);
+  }
+  return {
+    uniqueVisitors: candidateKeys.length > 0 ? Math.max(1, state.totalUniqueVisitors) : state.totalUniqueVisitors,
+    isNewVisitor,
+    storageMode,
+    updatedAt: state.updatedAt
+  };
+}
+
 // src/server/libraryProxy.ts
 var DEFAULT_BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 function buildBrowserHeaders(targetUrl, rawHeaders) {
@@ -49898,7 +50138,7 @@ function formatUpstreamError(err, fallbackTitle, req, route) {
   const rawMsg = err?.cause?.message || err?.message || "";
   const upstreamHost = String(err?.upstreamHost || "");
   const upstreamElapsedMs = Number(err?.upstreamElapsedMs || 0);
-  const reqId = String(req?.__reqId || crypto.randomBytes(3).toString("hex"));
+  const reqId = String(req?.__reqId || crypto2.randomBytes(3).toString("hex"));
   const reqDurationMs = req?.__startAt ? Date.now() - Number(req.__startAt) : upstreamElapsedMs;
   const region = process.env.VERCEL_REGION || "local";
   const targetRoute = String(route || req?.__route || "/api/unknown");
@@ -49949,8 +50189,8 @@ var coverMemoryCache = null;
 var ZJLIB_SM2_PUBLIC_KEY = "0482ddef5f3839bc64562d7f88782be9923785a5f05beaa25c9e8932d6591aa50b47f27aa9595f98ff80e88c1751b95bc9554de41874b37cb4b50028e4cf0ac0e1";
 var ZJLIB_ORG_ID = "1916318653650423810";
 var ZJLIB_API_BASE = "https://www.zjlib.cn/bff-api";
-var COVER_CACHE_FILE = path.resolve(process.cwd(), ".cover-cache.json");
-var FALLBACK_COVER_CACHE_FILE = path.join(os.tmpdir(), "library-helper-cover-cache.json");
+var COVER_CACHE_FILE = path2.resolve(process.cwd(), ".cover-cache.json");
+var FALLBACK_COVER_CACHE_FILE = path2.join(os2.tmpdir(), "library-helper-cover-cache.json");
 var MAX_COVER_CACHE_ENTRIES = 3e3;
 var coverCacheWriteChain = Promise.resolve();
 var coverCacheMtimeMs = 0;
@@ -50000,11 +50240,11 @@ function setCoverCacheEntry(cache, key, url) {
 }
 async function loadCoverCache() {
   try {
-    const st = await fs.stat(COVER_CACHE_FILE);
+    const st = await fs2.stat(COVER_CACHE_FILE);
     if (coverMemoryCache && st.mtimeMs === coverCacheMtimeMs) {
       return coverMemoryCache;
     }
-    const txt = await fs.readFile(COVER_CACHE_FILE, "utf8");
+    const txt = await fs2.readFile(COVER_CACHE_FILE, "utf8");
     coverMemoryCache = createSafeCacheMap(JSON.parse(txt));
     coverCacheMtimeMs = st.mtimeMs;
     return coverMemoryCache;
@@ -50012,7 +50252,7 @@ async function loadCoverCache() {
     if (coverMemoryCache) return coverMemoryCache;
   }
   try {
-    const fallbackTxt = await fs.readFile(FALLBACK_COVER_CACHE_FILE, "utf8");
+    const fallbackTxt = await fs2.readFile(FALLBACK_COVER_CACHE_FILE, "utf8");
     coverMemoryCache = createSafeCacheMap(JSON.parse(fallbackTxt));
   } catch {
     coverMemoryCache = createSafeCacheMap();
@@ -50025,12 +50265,12 @@ async function saveCoverCache(cache) {
   coverCacheWriteChain = coverCacheWriteChain.then(async () => {
     const writeAtomically = async (targetPath) => {
       const tmpPath = `${targetPath}.${process.pid}.tmp`;
-      await fs.writeFile(tmpPath, serialized, "utf8");
-      await fs.rename(tmpPath, targetPath);
+      await fs2.writeFile(tmpPath, serialized, "utf8");
+      await fs2.rename(tmpPath, targetPath);
     };
     try {
       await writeAtomically(COVER_CACHE_FILE);
-      const st = await fs.stat(COVER_CACHE_FILE).catch(() => null);
+      const st = await fs2.stat(COVER_CACHE_FILE).catch(() => null);
       if (st) coverCacheMtimeMs = st.mtimeMs;
     } catch {
       try {
@@ -50568,10 +50808,10 @@ function encryptHzlibPassword(plainText, rawPemKey) {
   const wrappedPem = `-----BEGIN PUBLIC KEY-----
 ${cleanBase64.match(/.{1,64}/g)?.join("\n")}
 -----END PUBLIC KEY-----`;
-  const encrypted = crypto.publicEncrypt(
+  const encrypted = crypto2.publicEncrypt(
     {
       key: wrappedPem,
-      padding: crypto.constants.RSA_PKCS1_PADDING
+      padding: crypto2.constants.RSA_PKCS1_PADDING
     },
     Buffer.from(plainText, "utf8")
   );
@@ -50860,7 +51100,7 @@ function checkRateLimit(req, route) {
   return { allowed: true, retryAfterSec: 0 };
 }
 function applyApiSecurityGuard(req, res, route) {
-  const reqId = crypto.randomBytes(3).toString("hex");
+  const reqId = crypto2.randomBytes(3).toString("hex");
   req.__reqId = reqId;
   req.__route = route;
   req.__startAt = Date.now();
@@ -50998,6 +51238,52 @@ function registerLibraryApiMiddlewares(rawServer) {
         serverTime: (/* @__PURE__ */ new Date()).toISOString()
       })
     );
+  });
+  server.middlewares.use("/api/stats/visit", async (req, res) => {
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    try {
+      const method = (req.method || "GET").toUpperCase();
+      if (method !== "GET" && method !== "POST") {
+        res.statusCode = 405;
+        res.end(JSON.stringify({ ok: false, message: "Method Not Allowed" }));
+        return;
+      }
+      let visitorId = "";
+      let deviceFp = "";
+      let readerHash = "";
+      if (method === "POST") {
+        const body = await readJsonBody(req);
+        visitorId = String(body.visitorId || "").trim();
+        deviceFp = String(body.deviceFp || "").trim();
+        readerHash = String(body.readerHash || "").trim();
+      } else {
+        const urlObj = new URL(req.url || "", "http://localhost");
+        visitorId = (urlObj.searchParams.get("vid") || "").trim();
+        deviceFp = (urlObj.searchParams.get("fp") || "").trim();
+        readerHash = (urlObj.searchParams.get("reader") || "").trim();
+      }
+      const stats = await recordVisitorAndGetStats({
+        visitorId,
+        deviceFp,
+        readerHash,
+        clientIp: getClientIp(req)
+      });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          ...stats
+        })
+      );
+    } catch (err) {
+      res.statusCode = err?.statusCode || 500;
+      res.end(
+        JSON.stringify({
+          ok: false,
+          reqId: req.__reqId,
+          message: formatUpstreamError(err, "\u7EDF\u8BA1\u8BBF\u95EE\u4EBA\u6570\u5F02\u5E38", req, "/api/stats/visit")
+        })
+      );
+    }
   });
   server.middlewares.use("/api/health", async (req, res) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
